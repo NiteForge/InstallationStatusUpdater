@@ -3,15 +3,13 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:pcmd="clr-namespace:PluginsCommon.Commands"
              mc:Ignorable="d"
              d:DesignHeight="650" d:DesignWidth="600">
     <ScrollViewer Margin="20">
         <StackPanel>
             <TextBlock VerticalAlignment="Center" Margin="0,0,0,20">
-                <Hyperlink NavigateUri="https://github.com/darklinkpower/PlayniteExtensionsCollection/wiki/Installation-Status-Updater"
-                           Command="{x:Static pcmd:GlobalCommands.NavigateUrlCommand}"
-                           CommandParameter="{Binding NavigateUri, RelativeSource={RelativeSource Self}}">
+                <Hyperlink NavigateUri="https://github.com/NiteForge/InstallationStatusUpdater"
+                           RequestNavigate="Hyperlink_RequestNavigate">
                     <Run Text="{DynamicResource LOCInstallation_Status_Updater_SettingsHelpLabel}" />
                 </Hyperlink>
             </TextBlock>

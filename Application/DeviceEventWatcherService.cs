@@ -58,12 +58,11 @@ namespace InstallationStatusUpdater.Application
 
             if (msg == WM_DEVICECHANGE)
             {
-                int eventType = wParam.ToInt32();
+                int eventType = (int)(wParam.ToInt64() & 0xFFFF);
                 if (eventType == DBT_DEVICEARRIVAL || eventType == DBT_DEVICEREMOVECOMPLETE)
                 {
                     _logger.Debug("[DeviceEventWatcher] USB device event detected, triggering action.");
                     OnTrigger?.Invoke();
-                    handled = true;
                 }
             }
 

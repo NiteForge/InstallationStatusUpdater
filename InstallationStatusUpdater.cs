@@ -56,8 +56,27 @@ namespace InstallationStatusUpdater
 
         private void RestartTimer()
         {
+            if (_initiateStatusDetectionTimer.Dispatcher.CheckAccess())
+            {
+                _initiateStatusDetectionTimer.Stop();
+                _initiateStatusDetectionTimer.Start();
+            }
+            else
+            {
+                _initiateStatusDetectionTimer.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    _initiateStatusDetectionTimer.Stop();
+                    _initiateStatusDetectionTimer.Start();
+                }));
+            }
+        }
+
+        public override void Dispose()
+        {
             _initiateStatusDetectionTimer.Stop();
-            _initiateStatusDetectionTimer.Start();
+            _dirWatcher?.Dispose();
+            _deviceWatcher?.Dispose();
+            base.Dispose();
         }
 
         public override void OnApplicationStarted(OnApplicationStartedEventArgs args)
@@ -111,14 +130,14 @@ namespace InstallationStatusUpdater
                 new MainMenuItem
                 {
                     Description = ResourceProvider.GetString("LOCInstallation_Status_Updater_MenuItemStatusUpdaterDescription"),
-                    MenuSection = "@Installation Status Updater",
+                    MenuSection = "@Installation Status Updater Reforged",
                     Action = _ => _statusScanner.DetectInstallationStatusWithProgressDialog(true),
                     Icon = PlayniteUtilities.GetIcoFontGlyphResource('\uEFD1')
                 },
                 new MainMenuItem
                 {
                     Description = ResourceProvider.GetString("LOCInstallation_Status_Updater_MenuUpdateDriveInstallTagDescription"),
-                    MenuSection = "@Installation Status Updater",
+                    MenuSection = "@Installation Status Updater Reforged",
                     Action = _ =>
                     {
                         _tagUpdater.UpdateTagsWithInstallationRoot(PlayniteApi.Database.Games);
@@ -136,14 +155,14 @@ namespace InstallationStatusUpdater
                 new GameMenuItem
                 {
                     Description = ResourceProvider.GetString("LOCInstallation_Status_Updater_MenuAddIgnoreFeatureDescription"),
-                    MenuSection = "Installation Status Updater",
+                    MenuSection = "Installation Status Updater Reforged",
                     Action = a => AddIgnoreFeature(a.Games.Distinct()),
                     Icon = PlayniteUtilities.GetIcoFontGlyphResource('\uEF22')
                 },
                 new GameMenuItem
                 {
                     Description = ResourceProvider.GetString("LOCInstallation_Status_Updater_MenuRemoveIgnoreFeatureDescription"),
-                    MenuSection = "Installation Status Updater",
+                    MenuSection = "Installation Status Updater Reforged",
                     Action = a => RemoveIgnoreFeature(a.Games.Distinct()),
                     Icon = PlayniteUtilities.GetIcoFontGlyphResource('\uEF21')
                 }

@@ -40,7 +40,7 @@ namespace InstallationStatusUpdater.Application
                 ResourceProvider.GetString("LOCInstallation_Status_Updater_StatusUpdaterUpdatingInstallStatusProgressMessage"))
             {
                 Cancelable = true,
-                IsIndeterminate = true
+                IsIndeterminate = false
             };
 
             StatusUpdateResults results = null;
@@ -48,7 +48,8 @@ namespace InstallationStatusUpdater.Application
             _playniteApi.Dialogs.ActivateGlobalProgress(
                 args =>
                 {
-                    results = DetectInstallationStatusInternal(args.CancelToken);
+                    args.ProgressMaxValue = _playniteApi.Database.Games.Count;
+                    results = DetectInstallationStatusInternal(args.CancelToken, args);
                 },
                 progressOptions);
 
@@ -58,12 +59,12 @@ namespace InstallationStatusUpdater.Application
 
         public StatusUpdateResults DetectInstallationStatus(bool showResultsDialog, CancellationToken cancelToken = default)
         {
-            var results = DetectInstallationStatusInternal(cancelToken);
+            var results = DetectInstallationStatusInternal(cancelToken, null);
             OpenWindowOrAddResultsNotification(showResultsDialog, results);
             return results;
         }
 
-        public StatusUpdateResults DetectInstallationStatusInternal(CancellationToken cancelToken)
+        public StatusUpdateResults DetectInstallationStatusInternal(CancellationToken cancelToken, GlobalProgressActionArgs progress = null)
         {
             var updateResults = new StatusUpdateResults();
             using (_playniteApi.Database.BufferedUpdate())
@@ -73,6 +74,11 @@ namespace InstallationStatusUpdater.Application
                     if (cancelToken.IsCancellationRequested)
                     {
                         break;
+                    }
+
+                    if (progress != null)
+                    {
+                        progress.CurrentProgressValue++;
                     }
 
                     try
@@ -103,6 +109,11 @@ namespace InstallationStatusUpdater.Application
 
         private void OpenWindowOrAddResultsNotification(bool showResultsDialog, StatusUpdateResults statusUpdateResults)
         {
+            if (statusUpdateResults == null)
+            {
+                return;
+            }
+
             if (showResultsDialog)
             {
                 OpenResultsWindow(statusUpdateResults);
@@ -163,9 +174,21 @@ namespace InstallationStatusUpdater.Application
             var isLibraryPluginGame = game.PluginId != Guid.Empty;
             if (isLibraryPluginGame)
             {
-                if (_settings.Settings.ScanGamesHandledByLibPlugins && !game.InstallDirectory.IsNullOrEmpty())
+                if (_settings.Settings.ScanGamesHandledByLibPlugins && !resolvedInstallationDirectory.IsNullOrEmpty())
                 {
-                    return Directory.Exists(game.InstallDirectory)
+                    // Require directory to exist AND be non-empty so uninstalled launcher leftover folders aren't falsely marked Installed
+                    bool hasFiles = false;
+                    try
+                    {
+                        hasFiles = Directory.Exists(resolvedInstallationDirectory) &&
+                                   Directory.EnumerateFileSystemEntries(resolvedInstallationDirectory).Any();
+                    }
+                    catch
+                    {
+                        hasFiles = false;
+                    }
+
+                    return hasFiles
                         ? InstallationDetectionResult.Installed
                         : InstallationDetectionResult.Uninstalled;
                 }

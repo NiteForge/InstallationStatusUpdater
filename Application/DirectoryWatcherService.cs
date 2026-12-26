@@ -58,26 +58,33 @@ namespace InstallationStatusUpdater.Application
                     continue;
                 }
 
-                var watcher = new FileSystemWatcher(directory.DirectoryPath)
+                try
                 {
-                    NotifyFilter = _notifyFilters,
-                    Filter = "*.*",
-                    IncludeSubdirectories = directory.ScanSubDirs,
-                    EnableRaisingEvents = true
-                };
+                    var watcher = new FileSystemWatcher(directory.DirectoryPath)
+                    {
+                        NotifyFilter = _notifyFilters,
+                        Filter = "*.*",
+                        IncludeSubdirectories = directory.ScanSubDirs,
+                        EnableRaisingEvents = true
+                    };
 
-                watcher.Changed += (_, e) => OnWatcherEvent(e.FullPath, e);
-                watcher.Created += (_, e) => OnWatcherEvent(e.FullPath, e);
-                watcher.Deleted += (_, e) => OnWatcherEvent(e.FullPath, e);
-                watcher.Renamed += (_, e) => OnWatcherEvent(e.FullPath, e);
+                    watcher.Changed += (_, e) => OnWatcherEvent(e.FullPath, e);
+                    watcher.Created += (_, e) => OnWatcherEvent(e.FullPath, e);
+                    watcher.Deleted += (_, e) => OnWatcherEvent(e.FullPath, e);
+                    watcher.Renamed += (_, e) => OnWatcherEvent(e.FullPath, e);
 
-                watchers.Add(watcher);
+                    watchers.Add(watcher);
+                }
+                catch (Exception ex)
+                {
+                    _logger.Warn(ex, $"[DirectoryWatcher] Failed to watch directory: {directory.DirectoryPath}");
+                }
             }
         }
 
         private void OnWatcherEvent(string path, FileSystemEventArgs e)
         {
-            _logger.Info($"[DirectoryWatcher] Change detected at path: {path}, ChangeType: {e.ChangeType}");
+            _logger.Debug($"[DirectoryWatcher] Change detected at path: {path}, ChangeType: {e.ChangeType}");
             OnTrigger?.Invoke();
         }
 
